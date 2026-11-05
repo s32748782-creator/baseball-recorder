@@ -346,7 +346,8 @@ button,.pl,input{touch-action:manipulation;-webkit-tap-highlight-color:transpare
   let D = {v:1, title:'', date:todayStr(), team:'away', inning:1, half:'top', score:{away:0, home:0},
            teams:{away:blankTeam('客隊'), home:blankTeam('主隊')}, pa:[], ts:0};
   const T = () => D.teams[D.team];
-  const STORE_KEY = () => 'rec|' + D.date + '|' + D.title;
+  const keyOf = o => 'rec|' + o.date + '|' + o.title;
+  const STORE_KEY = () => keyOf(D);
   const store = {
     get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
     set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
@@ -849,9 +850,9 @@ button,.pl,input{touch-action:manipulation;-webkit-tap-highlight-color:transpare
   $('csvTotal').addEventListener('click', ()=>exportCsv('total'));
 
   /* ---------- 載入資料：檔案內嵌資料與這台裝置的暫存，取較新的 ---------- */
-  function adopt(obj){
+  function adopt(obj, skipLocal){
     D = Object.assign({v:1, title:'', date:todayStr(), team:'away', inning:1, half:'top', score:{away:0, home:0}, teams:{}, pa:[], ts:0}, obj);
-    const local = store.get(STORE_KEY());
+    const local = skipLocal ? null : store.get(STORE_KEY());
     if(local && local.teams && (local.ts||0) > (D.ts||0)) D = local;
     ['away','home'].forEach(k=>{
       const t = D.teams[k] = Object.assign(blankTeam(k==='away' ? '客隊' : '主隊'), D.teams[k] || {});
@@ -890,6 +891,47 @@ button,.pl,input{touch-action:manipulation;-webkit-tap-highlight-color:transpare
   }
   setView(T().lineup.length ? 'rec' : 'lu');
   render();
+
+  /* ---------- 從記分板的「傳到手機」連結載入（資料在網址 # 後面，不經過伺服器） ---------- */
+  const SKEYS = KEYS.concat(['avg']);
+  function unpack(o){
+    const tm = (x, def) => ({
+      name: (x && x.n) || def, cur: (x && x.c) || 0,
+      lineup: ((x && x.l) || []).map(a=>({num:a[0]||'', name:a[1]||'', out:!!a[2]})),
+      season: ((x && x.s) || []).map(a=>{ const f = {}; SKEYS.forEach((k,i)=>{ const v = a[i+2]; if(v!=null) f[k] = v; }); return {num:a[0]||'', name:a[1]||'', f}; })
+    });
+    const s = o.s || [];
+    return {v:1, title:o.t||'', date:o.d||todayStr(), team:o.m==='home' ? 'home' : 'away', inning:o.i||1, half:o.h ? 'bottom' : 'top',
+            score:{away:s[0]||0, home:s[1]||0}, teams:{away:tm(o.a, '客隊'), home:tm(o.b, '主隊')}, pa:[], ts:o.ts||0};
+  }
+  async function readLink(m){
+    let b64 = m[2].replace(/-/g, '+').replace(/_/g, '/'); while(b64.length % 4) b64 += '=';
+    const u8 = Uint8Array.from(atob(b64), c=>c.charCodeAt(0));
+    let txt;
+    if(m[1]==='z'){
+      if(typeof DecompressionStream==='undefined') throw new Error('這支手機的瀏覽器版本太舊，請更新系統，或改用「開啟檔案」');
+      txt = await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    } else txt = new TextDecoder().decode(u8);
+    return unpack(JSON.parse(txt));
+  }
+  async function fromHash(){
+    const m = location.hash.match(/^#([zj])=([A-Za-z0-9_-]+)$/); if(!m) return;
+    try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    let obj;
+    try{ obj = await readLink(m); }
+    catch(e){ say('連結讀取失敗：' + (e && e.message || e)); return; }
+    const local = store.get(keyOf(obj));
+    if(local && local.teams && Array.isArray(local.pa) && local.pa.length){
+      adopt(local, true); commit();
+      say('這場在這台裝置已有 ' + D.pa.length + ' 筆紀錄，已接續記錄。');
+    } else {
+      adopt(obj, true); commit();
+      say('已載入：' + [D.date, D.title].filter(Boolean).join(' ') + '（' + D.teams.away.name + ' vs ' + D.teams.home.name + '）');
+    }
+    setView(T().lineup.length ? 'rec' : 'lu');
+  }
+  fromHash();
+  window.addEventListener('hashchange', fromHash);
 })();
 </script>
 </body>
