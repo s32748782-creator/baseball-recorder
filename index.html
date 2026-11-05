@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1730">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>數據記錄程式</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 與記分板同一套設計：深藍底＋金黃重點 */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#040a17; --surface:#0a1730; --surface-2:#10224a; --surface-3:#1a3266; --inset:#06101f;
+  --line:rgba(255,255,255,.09); --line-gold:rgba(255,196,0,.28);
+  --text:#f3f6fc; --text-2:rgba(214,224,243,.72); --text-3:rgba(214,224,243,.42);
+  --gold:#ffc400; --gold-2:#ffd84d; --on-gold:#0a1830;
+  --hit:#ffc400; --ob:#34d399; --out:#fb7185; --focus:#60a5fa;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --f-num:"Barlow Condensed","Bahnschrift","Segoe UI",sans-serif;
+  --f-ui:"Barlow","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --f-cjk:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+}
+html{background:var(--bg)}
+body{min-height:100vh;font-family:var(--f-ui);color:var(--text);-webkit-font-smoothing:antialiased;
+  background:radial-gradient(120% 50% at 50% -10%,#14306a 0%,#0a1730 45%,var(--bg) 100%) no-repeat}
+button{font-family:inherit;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1560px;margin:0 auto;padding:16px 20px 48px;display:flex;flex-direction:column;gap:14px}
+
+/* 頂列 */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 18px;border-radius:18px;background:var(--surface);
+  box-shadow:inset 0 0 0 1px var(--line),inset 0 3px 0 var(--gold)}
+.brand{display:flex;flex-direction:column;min-width:0;margin-right:auto}
+.brand b{font-family:var(--f-cjk);font-size:20px;font-weight:900;letter-spacing:2px}
+.brand span{font-size:14px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--inset);box-shadow:inset 0 0 0 1px var(--line)}
+.tab{height:36px;padding:0 14px;border:none;border-radius:9px;background:none;color:var(--text-2);font-family:var(--f-cjk);font-size:15px;font-weight:700}
+.tab:hover{color:var(--text)}
+.tab.on{background:var(--gold);color:var(--on-gold)}
+.game{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.gi{display:flex;align-items:center;gap:6px}
+.gl{font-family:var(--f-cjk);font-size:14px;font-weight:700;color:var(--text-2)}
+.sb{width:34px;height:34px;border:none;border-radius:9px;background:var(--surface-2);font-size:18px;font-weight:700}
+.sb:hover{background:var(--surface-3)}
+.sv{min-width:30px;text-align:center;font-family:var(--f-num);font-size:26px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+.half{width:40px;height:34px;border:none;border-radius:9px;background:var(--gold);color:var(--on-gold);font-family:var(--f-cjk);font-size:16px;font-weight:900}
+.colon{font-family:var(--f-num);font-size:24px;font-weight:800;color:var(--text-3)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{height:38px;padding:0 14px;border:none;border-radius:10px;background:var(--surface-2);font-family:var(--f-cjk);font-size:15px;font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;transition:background .15s,transform .1s}
+.btn:hover{background:var(--surface-3)}
+.btn:active{transform:scale(.97)}
+.btn.gold{background:var(--gold);color:var(--on-gold)}
+.btn.gold:hover{background:var(--gold-2)}
+.btn.red{color:#fecdd3}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.btn.on{background:#1d4ed8;color:#fff}
+
+/* 三欄 */
+.grid{display:grid;grid-template-columns:330px minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start}
+@media (max-width:1240px){.grid{grid-template-columns:310px minmax(0,1fr)}.detail{grid-column:1/-1}}
+@media (max-width:780px){.grid{grid-template-columns:1fr}.wrap{padding:10px}}
+.card{min-width:0;padding:14px 16px 16px;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.ch{display:flex;align-items:center;gap:8px;min-height:32px;margin-bottom:10px;font-family:var(--f-cjk);font-size:16px;font-weight:900;letter-spacing:1px}
+.ch .hl{padding:2px 10px;border-radius:6px;background:var(--gold);color:var(--on-gold)}
+.ch .r{margin-left:auto;display:flex;gap:6px}
+.ch .btn{height:32px;padding:0 10px;font-size:14px}
+.hint{font-size:14px;line-height:1.45;color:var(--text-2)}
+.muted{color:var(--text-3)}
+
+/* 打序 */
+.lu{display:flex;flex-direction:column;gap:6px}
+.pl{display:flex;align-items:stretch;gap:10px;min-height:52px;border-radius:12px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);
+  cursor:pointer;user-select:none;transition:background .15s,box-shadow .15s}
+.pl:hover{background:var(--surface-3)}
+.pl .no{flex:none;width:42px;display:grid;place-items:center;border-radius:12px 0 0 12px;background:rgba(255,255,255,.05);
+  font-family:var(--f-num);font-size:24px;font-weight:800;color:var(--gold)}
+.pl .bd{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:5px 10px 5px 0}
+.pl .nm{display:flex;align-items:baseline;gap:8px;font-family:var(--f-cjk);font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden}
+.pl .nm i{font-style:normal;font-family:var(--f-num);font-size:17px;color:var(--text-2)}
+.pl .nm em{font-style:normal;margin-left:auto;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--gold);color:var(--on-gold)}
+.pl .tl{display:flex;flex-wrap:wrap;gap:4px;min-height:18px}
+.pl.cur{box-shadow:inset 0 0 0 2px var(--gold);background:#18295a}
+.pl.picked{background:#1d4ed8;box-shadow:0 0 0 2px #93c5fd}
+.pl.out{opacity:.5}
+.pl.out .nm b{text-decoration:line-through}
+.bench-h{display:flex;justify-content:space-between;margin:12px 2px 6px;font-family:var(--f-cjk);font-size:14px;font-weight:700;color:var(--gold)}
+.bench-h span+span{color:var(--text-3)}
+.bench .pl{min-height:44px}
+.bench .pl .no{font-size:13px;font-family:var(--f-cjk);color:var(--text-3)}
+.lu-paste textarea{width:100%;height:170px;margin:8px 0;padding:8px 10px;border:none;border-radius:10px;resize:vertical;background:var(--inset);color:var(--text);
+  box-shadow:inset 0 0 0 1px var(--line);font-family:var(--f-ui);font-size:15px;line-height:1.45}
+
+/* 結果小標籤 */
+.rc{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px;border-radius:6px;font-family:var(--f-cjk);font-size:12px;font-weight:700;white-space:nowrap;
+  background:rgba(255,255,255,.08);color:var(--text-2)}
+.rc.hit{background:rgba(255,196,0,.18);color:var(--gold-2)}
+.rc.ob{background:rgba(52,211,153,.16);color:#6ee7b7}
+.rc.out{background:rgba(255,255,255,.06);color:var(--text-2)}
+.rc.k{background:rgba(251,113,133,.16);color:#fda4af}
+.rc.sac{background:rgba(96,165,250,.16);color:#93c5fd}
+.rc sup{font-family:var(--f-num);font-size:11px;line-height:1}
+
+/* 記錄區 */
+.bh{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;background:linear-gradient(180deg,#132650,#0d1b3d);box-shadow:inset 0 0 0 1px var(--line-gold)}
+.bh .ord{flex:none;padding:4px 12px;border-radius:999px;font-family:var(--f-cjk);font-size:15px;font-weight:700;color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--line-gold)}
+.bh .num{flex:none;display:grid;place-items:center;min-width:56px;height:52px;padding:0 10px;border-radius:12px;background:var(--gold);color:var(--on-gold);
+  font-family:var(--f-num);font-size:34px;font-weight:800}
+.bh .num:empty{display:none}
+.bh .nm{min-width:0;font-family:var(--f-cjk);font-size:30px;font-weight:900;letter-spacing:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bh .pa{flex:none;margin-left:auto;text-align:right;font-family:var(--f-cjk);font-size:14px;font-weight:700;color:var(--text-2)}
+.bh .pa b{display:block;font-family:var(--f-num);font-size:28px;color:var(--text);line-height:1}
+.bh.edit{background:linear-gradient(180deg,#3b2a05,#21180a);box-shadow:inset 0 0 0 2px var(--gold)}
+.prev{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}
+.prev-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;background:var(--inset);box-shadow:inset 0 0 0 1px var(--line);
+  font-size:14px;color:var(--text-2)}
+.prev-row b{font-family:var(--f-cjk);color:var(--text)}
+.prev-row .rc{height:24px;font-size:14px;padding:0 10px}
+.fl{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.fl > label,.fl > .lb{font-family:var(--f-cjk);font-size:14px;font-weight:700;letter-spacing:1px;color:var(--text-2)}
+.bases{display:flex;gap:8px;align-items:center}
+.bt{width:56px;height:44px;border:none;border-radius:10px;background:var(--surface-2);font-family:var(--f-cjk);font-size:16px;font-weight:700;color:var(--text-2)}
+.bt.on{background:var(--gold);color:var(--on-gold)}
+.rg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rg-t{grid-column:1/-1;font-size:12px;font-weight:700;letter-spacing:1px;color:var(--text-3);margin-top:2px}
+.rb{height:44px;border:none;border-radius:10px;background:var(--surface-2);font-family:var(--f-cjk);font-size:16px;font-weight:700;transition:background .12s,transform .1s}
+.rb:hover{background:var(--surface-3)}
+.rb:active{transform:scale(.96)}
+.rb.hit{color:var(--gold-2)} .rb.ob{color:#6ee7b7} .rb.k{color:#fda4af} .rb.sac{color:#93c5fd}
+.rb.on{background:var(--gold);color:var(--on-gold);box-shadow:0 0 14px rgba(255,196,0,.35)}
+.row3{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+.mini{display:flex;flex-direction:column;gap:7px}
+.mini > span{font-family:var(--f-cjk);font-size:14px;font-weight:700;color:var(--text-2)}
+.tg{height:34px;padding:0 14px;border:none;border-radius:9px;background:var(--surface-2);font-family:var(--f-cjk);font-size:15px;font-weight:700;color:var(--text-2)}
+.tg.on{background:var(--ob);color:#04261a}
+.note{width:100%;height:40px;padding:0 12px;border:none;border-radius:10px;background:var(--inset);color:var(--text);box-shadow:inset 0 0 0 1px var(--line);font-family:var(--f-ui);font-size:15px}
+.go{display:flex;gap:8px;margin-top:14px}
+.go .btn{height:50px;font-size:17px;flex:1}
+.go .btn.gold{flex:2}
+.msg{min-height:20px;margin-top:8px;font-size:14px;color:var(--gold-2)}
+
+/* 表格 */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{height:36px;padding:0 8px;text-align:center;border:1px solid rgba(255,255,255,.08);white-space:nowrap}
+th{background:#0d1f45;font-family:var(--f-cjk);font-size:13px;font-weight:700;color:var(--text-2)}
+td{font-family:var(--f-ui)}
+.tbl-wrap{overflow-x:auto;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line)}
+.today td.res{text-align:left}
+.today tr.click{cursor:pointer}
+.today tr.click:hover td{background:rgba(255,255,255,.04)}
+.today tr.editing td{background:rgba(255,196,0,.10)}
+.bs{font-family:var(--f-num);font-size:16px;letter-spacing:2px;color:var(--text-3)}
+.bs b{color:var(--gold)}
+.runbtn{height:26px;padding:0 9px;border:none;border-radius:7px;background:var(--surface-2);font-family:var(--f-cjk);font-size:12px;font-weight:700;color:var(--text-3)}
+.runbtn.on{background:var(--ob);color:#04261a}
+.season{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));border-radius:10px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line);margin-top:6px}
+.season > div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:4px 2px;border:1px solid rgba(255,255,255,.06)}
+.season span{font-family:var(--f-cjk);font-size:12px;font-weight:700;color:var(--text-2);white-space:nowrap}
+.season b{font-family:var(--f-num);font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.season .key b{color:var(--gold)}
+@media (max-width:900px){.season{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.sub-h{display:flex;align-items:center;gap:8px;margin:16px 0 6px;font-family:var(--f-cjk);font-size:15px;font-weight:900}
+.sub-h .hl{padding:2px 10px;border-radius:6px;background:var(--gold);color:var(--on-gold)}
+.sub-h small{font-weight:500;font-size:13px;color:var(--text-3)}
+.box td.pc{min-width:72px;cursor:pointer}
+.box td.pc:hover{background:rgba(255,255,255,.05)}
+.box td.nm{text-align:left;font-family:var(--f-cjk);font-weight:700}
+.box td.nm i{font-style:normal;font-family:var(--f-num);color:var(--text-2);margin-right:6px}
+.box td.nm em{font-style:normal;font-size:11px;padding:1px 6px;border-radius:999px;background:rgba(96,165,250,.2);color:#93c5fd;margin-left:6px}
+.box td.slot{font-family:var(--f-num);font-size:18px;font-weight:800;color:var(--gold)}
+.box tr.sub td.slot{color:transparent}
+.box td.sum{font-family:var(--f-num);font-size:17px;font-weight:700}
+.box td.avg{color:var(--gold)}
+.box tfoot td{background:#0d1f45;font-weight:800}
+.empty{padding:22px;text-align:center;color:var(--text-3)}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--surface-3);border-radius:4px}
+
+/* ---------- 觸控裝置：按鈕加大、避免連點放大 ---------- */
+button,.pl,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.note{font-size:16px}
+@media (pointer:coarse){
+  .sb{width:44px;height:44px;font-size:22px}
+  .half{width:50px;height:44px}
+  .tab{height:42px}
+  .btn{height:44px}
+  .bt{height:50px;width:64px}
+  .rb{height:52px;font-size:17px}
+  .tg{height:44px}
+  .runbtn{height:34px;padding:0 12px;font-size:13px}
+  .note{height:48px}
+  .pl{min-height:56px}
+}
+.mnav{display:none}
+
+/* ---------- 手機：一次顯示一個畫面，底部分頁切換，記錄鍵固定在下方 ---------- */
+@media (max-width:780px){
+  body{padding-bottom:calc(70px + env(safe-area-inset-bottom, 0px))}
+  .wrap{padding:10px max(10px, env(safe-area-inset-right, 0px)) 16px max(10px, env(safe-area-inset-left, 0px));gap:10px}
+  .top{padding:10px 12px;gap:10px}
+  .brand{flex:1 1 100%;margin-right:0}
+  .top .tabs{flex:1 1 100%}
+  .top .tab{flex:1;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .game{flex:1 1 100%;flex-direction:column;align-items:stretch;gap:8px}
+  .game .gi{justify-content:center;gap:3px;min-width:0}
+  .game .sb{width:40px}
+  .game .sv{min-width:26px}
+  .gl{font-size:13px;max-width:3.2em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .game .gi:first-child .gl{max-width:none;margin-right:4px}
+  .acts{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .acts .btn{width:100%;padding:0 8px}
+  #printBtn{display:none}
+  .card{padding:12px 12px 14px}
+  .lineup,.entry,.detail,.boxcard{display:none}
+  body[data-view="rec"] .entry,body[data-view="lu"] .lineup,body[data-view="pl"] .detail,body[data-view="box"] .boxcard{display:block}
+  .bh{gap:10px;padding:10px 12px}
+  .bh .nm{font-size:24px}
+  .bh .num{min-width:46px;height:46px;font-size:28px}
+  .rg{gap:5px}
+  .rb{font-size:15px}
+  .go{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom, 0px));z-index:5;margin:14px -12px -14px;padding:10px 12px;
+    background:var(--surface);box-shadow:0 -1px 0 var(--line),0 -10px 20px rgba(4,10,23,.6);border-radius:0 0 18px 18px}
+  .go .btn{height:52px}
+  .msg{margin-top:12px}
+  .season{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .season b{font-size:20px}
+  .mnav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:20;
+    padding:6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    background:rgba(8,18,40,.97);box-shadow:0 -1px 0 var(--line),0 -8px 24px rgba(0,0,0,.45)}
+  .mnav button{height:54px;min-width:0;border:none;border-radius:12px;background:none;color:var(--text-3);font-family:var(--f-cjk);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .mnav b{font-size:16px;font-weight:900;color:var(--text-2)}
+  .mnav span{max-width:100%;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+  .mnav button.on{background:var(--gold);color:rgba(10,24,48,.7)}
+  .mnav button.on b{color:var(--on-gold)}
+}
+@media print{
+  body{background:#fff;color:#000}
+  .top .acts,.grid,.no-print{display:none!important}
+  .card{box-shadow:none;background:#fff;color:#000}
+  th{background:#eee;color:#000} td,th{border-color:#999}
+  .rc{background:none!important;color:#000!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><b>數據記錄程式</b><span id="gInfo"></span></div>
+    <div class="tabs" id="teamTabs"><button class="tab" data-team="away"></button><button class="tab" data-team="home"></button></div>
+    <div class="game">
+      <div class="gi"><span class="gl">局數</span><button class="sb" data-g="inn-">−</button><span class="sv" id="gInn">1</span><button class="sb" data-g="inn+">+</button><button class="half" id="gHalf" data-g="half">上</button></div>
+      <div class="gi"><span class="gl" id="gAwayLbl">客</span><button class="sb" data-g="away-">−</button><span class="sv" id="gAway">0</span><button class="sb" data-g="away+">+</button>
+        <span class="colon">:</span><button class="sb" data-g="home-">−</button><span class="sv" id="gHome">0</span><button class="sb" data-g="home+">+</button><span class="gl" id="gHomeLbl">主</span></div>
+    </div>
+    <div class="acts">
+      <button class="btn" id="undoBtn" disabled>復原</button>
+      <button class="btn gold" id="saveBtn" title="另存一份含今天紀錄的 HTML，換電腦開啟紀錄仍在">存檔</button>
+      <button class="btn" id="csvToday" title="今天每位球員的數據（CSV，可用 Excel 開啟）">匯出今日數據</button>
+      <button class="btn" id="csvTotal" title="賽季＋今天的累積數據（CSV），可匯入記分板的「數據」">匯出累積數據</button>
+      <button class="btn" id="printBtn">列印</button>
+      <button class="btn" id="openBtn" title="開啟記分板匯出的「數據記錄程式」或之前「存檔」的檔案">開啟檔案</button>
+      <input type="file" id="openInput" hidden>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card lineup">
+      <div class="ch"><span class="hl">打序</span><span class="r"><button class="btn" id="adjBtn">調整棒次</button><button class="btn" id="addBtn">＋球員</button></span></div>
+      <div class="hint" id="luHint"></div>
+      <div class="lu" id="starters"></div>
+      <div class="bench-h"><span>後補（點一下＝代打目前打者）</span><span id="benchCnt"></span></div>
+      <div class="lu bench" id="bench"></div>
+      <div class="lu-paste" id="pasteBox" hidden>
+        <textarea id="pasteText" placeholder="每行：棒次 背號 姓名（前 9 位先發，其餘後補）&#10;1 8 王小明&#10;2 25 李大華"></textarea>
+        <button class="btn gold" id="pasteGo">匯入名單</button>
+        <p class="hint" style="margin-top:10px">或按上方「開啟檔案」，選記分板匯出的「數據記錄程式」檔案，名單和賽季數據會一起載入。</p>
+      </div>
+    </section>
+
+    <section class="card entry">
+      <div class="bh" id="bh"><span class="ord" id="bOrd"></span><span class="num" id="bNum"></span><span class="nm" id="bName"></span><span class="pa" id="bPa"></span></div>
+      <div class="prev" id="prev"></div>
+      <div class="fl"><span class="lb">壘上跑者（打擊前）</span>
+        <div class="bases"><button class="bt" data-b="0">一壘</button><button class="bt" data-b="1">二壘</button><button class="bt" data-b="2">三壘</button><span class="hint" id="baseTxt"></span></div></div>
+      <div class="fl"><span class="lb">結果</span><div class="rg" id="resGrid"></div></div>
+      <div class="fl"><div class="row3">
+        <div class="mini"><span>打點</span><div class="gi"><button class="sb" data-f="rbi-">−</button><span class="sv" id="fRbi">0</span><button class="sb" data-f="rbi+">+</button></div></div>
+        <div class="mini"><span>盜壘成功</span><div class="gi"><button class="sb" data-f="sb-">−</button><span class="sv" id="fSb">0</span><button class="sb" data-f="sb+">+</button></div></div>
+        <div class="mini"><span>得分</span><button class="tg" id="fRun">未得分</button></div>
+      </div></div>
+      <div class="fl"><label for="fNote">備註</label><input class="note" id="fNote" type="text" placeholder="例如：右外野方向、對左投"></div>
+      <div class="go" id="goNew"><button class="btn" id="skipBtn" title="不記錄，換下一棒">跳過</button><button class="btn gold" id="recBtn">記錄，下一棒</button></div>
+      <div class="go" id="goEdit" hidden><button class="btn red" id="delBtn">刪除</button><button class="btn" id="cancelBtn">取消</button><button class="btn gold" id="updBtn">儲存修改</button></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+    </section>
+
+    <section class="card detail">
+      <div class="ch"><span class="hl">今日表現</span><span id="dName"></span><span class="r"><button class="btn" id="followBtn" hidden>回到目前打者</button></span></div>
+      <div class="tbl-wrap"><table class="today"><thead><tr><th>打席</th><th>局數</th><th>比數</th><th>壘包</th><th>結果</th><th>數據</th><th>得分</th><th>備註</th></tr></thead><tbody id="todayBody"></tbody></table></div>
+      <div class="sub-h"><span class="hl">賽季累積表現</span><small id="seasonNote"></small></div>
+      <div class="season" id="season"></div>
+    </section>
+  </div>
+
+  <section class="card boxcard">
+    <div class="ch"><span class="hl">全隊今日紀錄</span><span class="muted" style="font-weight:500;font-size:13px">點格子可以修改該打席</span></div>
+    <div class="tbl-wrap"><table class="box" id="box"></table></div>
+  </section>
+</div>
+
+<nav class="mnav" id="mnav" aria-label="切換畫面">
+  <button data-v="rec"><b>記錄</b><span id="navCur"></span></button>
+  <button data-v="lu"><b>打序</b><span>代打・調整</span></button>
+  <button data-v="pl"><b>球員</b><span>今日・累積</span></button>
+  <button data-v="box"><b>全隊</b><span>今日紀錄</span></button>
+</nav>
+
+<script type="application/json" id="recData">{}</script>
+<script>
+(function(){
+  "use strict";
+  const PRISTINE = '<!DOCTYPE html>' + String.fromCharCode(10) + document.documentElement.outerHTML;
+  const $ = id => document.getElementById(id);
+  const p2 = n => String(n).padStart(2, '0');
+  const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()); };
+  let seq = Date.now() % 100000;
+  const uid = () => 'x' + (seq++).toString(36);
+
+  /* 打擊結果：g＝分類（hit 安打、ob 上壘、out 出局、k 三振、sac 犧牲） */
+  const RES = [
+    {k:'1B', t:'一安', g:'hit'}, {k:'2B', t:'二安', g:'hit'}, {k:'3B', t:'三安', g:'hit'}, {k:'HR', t:'全壘打', g:'hit'},
+    {k:'BB', t:'四壞', g:'ob'}, {k:'IBB', t:'故四', g:'ob'}, {k:'HBP', t:'觸身', g:'ob'}, {k:'E', t:'失誤上壘', g:'ob'},
+    {k:'FC', t:'野選', g:'ob'}, {k:'K', t:'三振', g:'k'}, {k:'GO', t:'滾地出局', g:'out'}, {k:'FO', t:'飛球出局', g:'out'},
+    {k:'LO', t:'平飛出局', g:'out'}, {k:'DP', t:'雙殺打', g:'out'}, {k:'SH', t:'犧牲短打', g:'sac'}, {k:'SF', t:'犧牲飛球', g:'sac'}
+  ];
+  const RM = {}; RES.forEach(r=>{ RM[r.k] = r; });
+  const GROUPS = [['安打', ['1B','2B','3B','HR']], ['上壘', ['BB','IBB','HBP','E','FC']], ['出局', ['K','GO','FO','LO','DP']], ['犧牲', ['SH','SF']]];
+
+  /* ---------- 資料 ---------- */
+  const blankTeam = n => ({name:n, lineup:[], season:[], cur:0});
+  let D = {v:1, title:'', date:todayStr(), team:'away', inning:1, half:'top', score:{away:0, home:0},
+           teams:{away:blankTeam('客隊'), home:blankTeam('主隊')}, pa:[], ts:0};
+  const T = () => D.teams[D.team];
+  const STORE_KEY = () => 'rec|' + D.date + '|' + D.title;
+  const store = {
+    get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+    set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  };
+  const undoStack = [];
+  function snap(){ undoStack.push(JSON.stringify(D)); if(undoStack.length > 60) undoStack.shift(); }
+  function commit(){ D.ts = Date.now(); store.set(STORE_KEY(), D); store.set('rec_last', STORE_KEY()); render(); }
+
+  /* 表單狀態 */
+  const F = {bases:[false,false,false], res:null, rbi:0, run:false, sb:0, note:''};
+  let editing = null, detailPid = null, adjust = false, picked = -1;
+  function resetForm(){ Object.assign(F, {bases:[false,false,false], res:null, rbi:0, run:false, sb:0, note:''}); }
+
+  /* ---------- 統計 ---------- */
+  const KEYS = ['g','pa','ab','h','d2','d3','hr','r','rbi','bb','hbp','so','sb','sf','sh','gidp'];
+  const COLS = [['出賽數','g'],['打席','pa'],['打數','ab'],['安打','h'],['二安','d2'],['三安','d3'],['全壘打','hr'],['得分','r'],['打點','rbi'],
+    ['四壞','bb'],['觸身','hbp'],['被三振','so'],['盜壘成功','sb'],['犧牲飛球','sf'],['犧牲短打','sh'],['雙殺打','gidp']];
+  const NO_AB = ['BB','IBB','HBP','SH','SF'];
+  function tally(list){
+    const f = {}; KEYS.forEach(k=>{ f[k] = 0; });
+    f.g = list.length ? 1 : 0;
+    list.forEach(p=>{
+      const k = p.res; f.pa++;
+      if(!NO_AB.includes(k)) f.ab++;
+      if(RM[k] && RM[k].g==='hit') f.h++;
+      if(k==='2B') f.d2++; if(k==='3B') f.d3++; if(k==='HR') f.hr++;
+      if(k==='BB' || k==='IBB') f.bb++; if(k==='HBP') f.hbp++; if(k==='K') f.so++;
+      if(k==='SF') f.sf++; if(k==='SH') f.sh++; if(k==='DP') f.gidp++;
+      f.rbi += +p.rbi || 0; f.sb += +p.sb || 0; if(p.run) f.r++;
+    });
+    return f;
+  }
+  function addF(a, b){
+    const o = {};
+    KEYS.forEach(k=>{ const x = a ? a[k] : null, y = b ? b[k] : null; o[k] = x==null && y==null ? null : (+x||0) + (+y||0); });
+    return o;
+  }
+  function rates(f, src){
+    const avg = f.ab>0 ? f.h/f.ab : (src && src.avg);
+    const den = (f.ab||0) + (f.bb||0) + (f.hbp||0) + (f.sf||0);
+    const obp = den>0 ? ((f.h||0) + (f.bb||0) + (f.hbp||0)) / den : (src && src.obp);
+    const tb = (f.h||0) + (f.d2||0) + 2*(f.d3||0) + 3*(f.hr||0);
+    const slg = f.ab>0 ? tb/f.ab : (src && src.slg);
+    return {avg, obp, slg, ops: obp!=null && slg!=null ? obp+slg : null};
+  }
+  const f3 = v => v==null || !isFinite(v) ? '-' : v.toFixed(3).replace(/^0(?=\.)/, '');
+  const iv = v => v==null || !isFinite(v) ? '-' : String(Math.round(v));
+  function findStat(l, num, name){
+    num = String(num||'').trim(); name = String(name||'').trim();
+    if(num){ const c = l.filter(p=>p.num===num); if(c.length) return c.find(p=>p.name && p.name===name) || c[0]; }
+    return name ? (l.find(p=>p.name && p.name===name) || null) : null;
+  }
+
+  /* ---------- 小工具 ---------- */
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt!=null) e.textContent = txt; return e; };
+  const label = p => p ? (p.num ? '#' + p.num + ' ' : '') + p.name : '';
+  const pById = (team, id) => D.teams[team].lineup.find(p=>p.id===id);
+  const paOf = (team, id) => D.pa.filter(a=>a.team===team && a.pid===id);
+  const halfTxt = h => h==='top' ? '上' : '下';
+  function chip(a, big){
+    const r = RM[a.res] || {t:a.res, g:'out'}, c = el('span', 'rc ' + r.g, r.t);
+    if(a.rbi){ const s = el('sup', '', a.rbi); c.appendChild(s); }
+    if(big) c.title = r.t + (a.rbi ? '，打點 ' + a.rbi : '');
+    return c;
+  }
+  const basesTxt = b => b.some(Boolean) ? ['一','二','三'].filter((x,i)=>b[i]).join('、') + '壘有人' : '壘上無人';
+  function basesHtml(b){
+    const s = el('span', 'bs');
+    ['1','2','3'].forEach((n,i)=>{ const x = el(b[i] ? 'b' : 'span', '', n); s.appendChild(x); });
+    return s;
+  }
+  function dataTxt(a){
+    const p = [];
+    if(a.rbi) p.push('打點 ' + a.rbi);
+    if(a.sb) p.push('盜壘 ' + a.sb);
+    return p.join('、');
+  }
+  let msgT = 0;
+  function say(t){ $('msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(()=>{ $('msg').textContent = ''; }, 4000); }
+  const nStart = () => Math.min(9, T().lineup.length);
+  const curP = () => T().lineup[T().cur];
+
+  /* ---------- 手機分頁（寬度 780 以下才有作用） ---------- */
+  const phone = window.matchMedia('(max-width:780px)');
+  function setView(v){
+    document.body.dataset.view = v;
+    document.querySelectorAll('#mnav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+    if(phone.matches) window.scrollTo(0, 0);
+  }
+  const goView = v => { if(phone.matches) setView(v); };
+
+  /* ---------- 渲染 ---------- */
+  function render(){
+    const t = T();
+    if(t.cur >= nStart()) t.cur = 0;
+    $('gInfo').textContent = [D.date, D.title].filter(Boolean).join('　');
+    document.title = '數據記錄 · ' + (D.title || D.date);
+    document.querySelectorAll('#teamTabs .tab').forEach(b=>{
+      const k = b.dataset.team; b.textContent = (k==='away' ? '客隊 ' : '主隊 ') + D.teams[k].name; b.classList.toggle('on', k===D.team);
+    });
+    $('gInn').textContent = D.inning; $('gHalf').textContent = halfTxt(D.half);
+    $('gAway').textContent = D.score.away; $('gHome').textContent = D.score.home;
+    $('gAwayLbl').textContent = D.teams.away.name; $('gHomeLbl').textContent = D.teams.home.name;
+    $('undoBtn').disabled = !undoStack.length;
+    const cp = curP();
+    $('navCur').textContent = editing ? '修改中' : cp ? (t.cur+1) + '棒 ' + cp.name : '尚無名單';
+    renderLineup(); renderEntry(); renderDetail(); renderBox();
+  }
+
+  function playerRow(p, i, isBench){
+    const t = T(), r = el('div', 'pl');
+    if(!isBench && i===t.cur && !editing) r.classList.add('cur');
+    if(p.out) r.classList.add('out');
+    if(adjust && i===picked) r.classList.add('picked');
+    r.appendChild(el('span', 'no', isBench ? (p.out ? '退場' : '後補') : String(i+1)));
+    const bd = el('div', 'bd'), nm = el('div', 'nm');
+    if(p.num) nm.appendChild(el('i', '', '#' + p.num));
+    nm.appendChild(el('b', '', p.name));
+    const list = paOf(D.team, p.id);
+    if(!isBench && i===t.cur) nm.appendChild(el('em', '', '打擊中'));
+    bd.appendChild(nm);
+    const tl = el('div', 'tl');
+    list.forEach(a=>tl.appendChild(chip(a)));
+    bd.appendChild(tl); r.appendChild(bd);
+    r.tabIndex = 0; r.setAttribute('role', 'button');
+    const go = ()=>tapPlayer(i, isBench);
+    r.addEventListener('click', go);
+    r.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); go(); } });
+    if(adjust){
+      r.draggable = true;
+      r.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/plain', String(i)); });
+      r.addEventListener('dragover', e=>e.preventDefault());
+      r.addEventListener('drop', e=>{ e.preventDefault(); const f = +e.dataTransfer.getData('text/plain'); if(f!==i) swap(f, i); });
+    }
+    return r;
+  }
+  function renderLineup(){
+    const t = T(), st = $('starters'), bn = $('bench');
+    st.textContent = ''; bn.textContent = '';
+    const empty = !t.lineup.length;
+    $('pasteBox').hidden = !empty;
+    $('adjBtn').classList.toggle('on', adjust);
+    $('adjBtn').textContent = adjust ? '完成調整' : '調整棒次';
+    $('luHint').textContent = empty ? '這隊還沒有名單，請貼上名單（或從記分板匯出時帶入）。'
+      : adjust ? (picked>=0 ? '已選 ' + label(t.lineup[picked]) + '：再點另一位先發＝交換棒次，點後補＝換人上場。' : '點兩位球員交換；先發點後補＝換人（被換下的人標示退場）。也可以拖曳。')
+      : '點先發球員＝指定為目前打者。';
+    t.lineup.slice(0, 9).forEach((p,i)=>st.appendChild(playerRow(p, i, false)));
+    const bench = t.lineup.slice(9);
+    $('benchCnt').textContent = bench.length ? bench.length + ' 位' : '';
+    if(!bench.length && !empty) bn.appendChild(el('div', 'empty', '沒有後補球員'));
+    bench.forEach((p,k)=>bn.appendChild(playerRow(p, k+9, true)));
+  }
+
+  function renderEntry(){
+    const t = T();
+    const a = editing ? D.pa.find(x=>x.id===editing) : null;
+    const p = a ? pById(a.team, a.pid) : curP();
+    const bh = $('bh'); bh.classList.toggle('edit', !!a);
+    $('bOrd').textContent = a ? '修改紀錄' : (p ? (t.cur+1) + ' 棒' : '');
+    $('bNum').textContent = p && p.num ? p.num : '';
+    $('bName').textContent = p ? p.name : '請先匯入名單';
+    const list = p ? paOf(a ? a.team : D.team, p.id) : [];
+    const nth = a ? list.indexOf(a) + 1 : list.length + 1;
+    $('bPa').textContent = '';
+    if(p){ const b = el('b', '', nth); $('bPa').append('第', b, '打席'); }
+    /* 前幾次打擊 */
+    const prev = $('prev'); prev.textContent = '';
+    list.forEach((x,i)=>{
+      if(a && x.id===a.id) return;
+      const r = el('div', 'prev-row');
+      r.append(el('b', '', '第' + (i+1) + '打席'), x.inning + '局' + halfTxt(x.half) + '　' + basesTxt(x.bases) + '　', chip(x, true));
+      const d = dataTxt(x); if(d) r.append(d);
+      if(x.run) r.append('、得分');
+      if(x.note) r.append('（' + x.note + '）');
+      prev.appendChild(r);
+    });
+    if(p && !list.length && !a) prev.appendChild(el('div', 'hint', '今天第一次上場打擊。'));
+    document.querySelectorAll('.bt').forEach(b=>b.classList.toggle('on', F.bases[+b.dataset.b]));
+    $('baseTxt').textContent = basesTxt(F.bases);
+    document.querySelectorAll('.rb').forEach(b=>b.classList.toggle('on', b.dataset.r===F.res));
+    $('fRbi').textContent = F.rbi; $('fSb').textContent = F.sb;
+    $('fRun').classList.toggle('on', F.run); $('fRun').textContent = F.run ? '有得分' : '未得分';
+    if(document.activeElement!==$('fNote')) $('fNote').value = F.note;
+    $('goNew').hidden = !!a; $('goEdit').hidden = !a;
+    $('recBtn').disabled = !p; $('skipBtn').disabled = !p;
+  }
+
+  function renderDetail(){
+    const t = T();
+    const a = editing ? D.pa.find(x=>x.id===editing) : null;
+    const p = (detailPid && pById(D.team, detailPid)) || (a ? pById(a.team, a.pid) : curP());
+    $('followBtn').hidden = !detailPid;
+    $('dName').textContent = p ? label(p) : '';
+    const tb = $('todayBody'); tb.textContent = '';
+    const list = p ? paOf(D.team, p.id) : [];
+    const rows = Math.max(5, list.length);
+    for(let i=0; i<rows; i++){
+      const x = list[i], tr = el('tr');
+      tr.appendChild(el('td', '', i+1));
+      if(!x){
+        tr.append(el('td'), el('td', '', ':'));
+        const b = el('td'); b.appendChild(basesHtml([false,false,false])); tr.appendChild(b);
+        tr.append(el('td'), el('td'), el('td'), el('td'));
+        tb.appendChild(tr); continue;
+      }
+      tr.className = 'click' + (x.id===editing ? ' editing' : '');
+      tr.appendChild(el('td', '', x.inning + halfTxt(x.half)));
+      tr.appendChild(el('td', '', x.score));
+      const b = el('td'); b.appendChild(basesHtml(x.bases)); tr.appendChild(b);
+      const rc = el('td', 'res'); rc.appendChild(chip(x, true)); tr.appendChild(rc);
+      tr.appendChild(el('td', '', dataTxt(x)));
+      const rt = el('td'), rb = el('button', 'runbtn' + (x.run ? ' on' : ''), x.run ? '得分' : '—');
+      rb.title = '後續跑回本壘時點一下標記得分';
+      rb.addEventListener('click', e=>{ e.stopPropagation(); snap(); x.run = !x.run; commit(); });
+      rt.appendChild(rb); tr.appendChild(rt);
+      tr.appendChild(el('td', '', x.note || ''));
+      tr.addEventListener('click', ()=>startEdit(x.id));
+      tb.appendChild(tr);
+    }
+    /* 賽季累積＝匯入的賽季數據＋今天 */
+    const sea = p ? findStat(t.season, p.num, p.name) : null;
+    const today = tally(list);
+    const tot = addF(sea ? sea.f : null, list.length ? today : null);
+    const r = rates(tot, sea && !list.length ? sea.f : null);
+    const cells = [['打擊率', f3(r.avg), 1], ['出賽數', iv(tot.g)], ['打席', iv(tot.pa)], ['打數', iv(tot.ab)], ['得分', iv(tot.r)], ['打點', iv(tot.rbi)],
+      ['安打', iv(tot.h)], ['二安', iv(tot.d2)], ['三安', iv(tot.d3)], ['全壘打', iv(tot.hr)],
+      ['四壞', iv(tot.bb)], ['觸身', iv(tot.hbp)], ['三振', iv(tot.so)], ['雙殺打', iv(tot.gidp)], ['犧短', iv(tot.sh)], ['犧飛', iv(tot.sf)],
+      ['盜壘', iv(tot.sb)], ['上壘率', f3(r.obp)], ['長打率', f3(r.slg)], ['OPS', f3(r.ops)]];
+    const g = $('season'); g.textContent = '';
+    cells.forEach(([l, v, k])=>{ const d = el('div', k ? 'key' : ''); d.append(el('span', '', l), el('b', '', v)); g.appendChild(d); });
+    $('seasonNote').textContent = !p ? '' : sea ? (list.length ? '＝賽季數據＋今天' : '賽季數據（今天尚未記錄）') : (list.length ? '沒有匯入賽季數據，只顯示今天' : '沒有匯入賽季數據');
+  }
+
+  /* 全隊：每一棒一列，代打／替補排在同一棒下面 */
+  function boxRows(){
+    const t = T(), rows = [];
+    for(let s=1; s<=9; s++){
+      const ids = [];
+      D.pa.filter(a=>a.team===D.team && a.slot===s).forEach(a=>{ if(!ids.includes(a.pid)) ids.push(a.pid); });
+      const occ = t.lineup[s-1];
+      if(occ && !ids.includes(occ.id)) ids.push(occ.id);
+      ids.forEach((id,j)=>{ const p = pById(D.team, id); if(p) rows.push({s, p, sub:j>0}); });
+    }
+    return rows;
+  }
+  function renderBox(){
+    const box = $('box'); box.textContent = '';
+    const rows = boxRows();
+    if(!rows.length){ const tr = el('tr'), td = el('td', 'empty', '尚無名單'); tr.appendChild(td); box.appendChild(tr); return; }
+    const maxPa = Math.max(5, ...rows.map(r=>paOf(D.team, r.p.id).length));
+    const SUM = [['打席','pa'],['打數','ab'],['安打','h'],['全壘打','hr'],['打點','rbi'],['得分','r'],['四壞','bb'],['三振','so'],['盜壘','sb']];
+    const th = el('thead'), hr = el('tr');
+    hr.append(el('th', '', '棒次'), el('th', '', '球員'));
+    for(let i=1; i<=maxPa; i++) hr.appendChild(el('th', '', '第' + i + '打席'));
+    SUM.forEach(([l])=>hr.appendChild(el('th', '', l))); hr.appendChild(el('th', '', '打擊率'));
+    th.appendChild(hr); box.appendChild(th);
+    const tb = el('tbody'), all = [];
+    rows.forEach(({s, p, sub})=>{
+      const tr = el('tr', sub ? 'sub' : ''), list = paOf(D.team, p.id);
+      tr.appendChild(el('td', 'slot', s));
+      const nm = el('td', 'nm'); if(p.num) nm.appendChild(el('i', '', '#' + p.num)); nm.append(p.name); if(sub) nm.appendChild(el('em', '', '代')); tr.appendChild(nm);
+      nm.style.cursor = 'pointer'; nm.title = '查看這位球員';
+      nm.addEventListener('click', ()=>{ detailPid = p.id; render(); goView('pl'); });
+      for(let i=0; i<maxPa; i++){
+        const a = list[i], td = el('td', 'pc');
+        if(a){ td.appendChild(chip(a, true)); td.title += '（' + a.inning + '局' + halfTxt(a.half) + '）'; td.addEventListener('click', ()=>startEdit(a.id)); }
+        tr.appendChild(td);
+      }
+      const f = tally(list); all.push(...list);
+      SUM.forEach(([,k])=>tr.appendChild(el('td', 'sum', list.length ? f[k] : '')));
+      tr.appendChild(el('td', 'sum avg', list.length ? f3(rates(f).avg) : ''));
+      tb.appendChild(tr);
+    });
+    box.appendChild(tb);
+    const tf = el('tfoot'), fr = el('tr'), ft = tally(all);
+    const c = el('td', '', '全隊合計'); c.colSpan = 2 + maxPa; fr.appendChild(c);
+    SUM.forEach(([,k])=>fr.appendChild(el('td', 'sum', ft[k])));
+    fr.appendChild(el('td', 'sum avg', f3(rates(ft).avg)));
+    tf.appendChild(fr); box.appendChild(tf);
+  }
+
+  /* ---------- 打序操作 ---------- */
+  function tapPlayer(i, isBench){
+    const t = T();
+    if(adjust){
+      if(picked<0 || picked===i){ picked = picked===i ? -1 : i; render(); return; }
+      const a = picked; picked = -1; swap(a, i); return;
+    }
+    if(isBench){
+      const p = t.lineup[i], cur = curP();
+      if(!cur){ return; }
+      if(!window.confirm(label(p) + ' 代打第 ' + (t.cur+1) + ' 棒（換下 ' + label(cur) + '）？')) return;
+      swap(t.cur, i); goView('rec'); return;
+    }
+    if(editing) cancelEdit();
+    t.cur = i; detailPid = null; resetForm(); render(); goView('rec');
+  }
+  /* 先發↔先發：交換棒次；先發↔後補：後補換上該棒，被換下者移到後補並標示退場 */
+  function swap(a, b){
+    const t = T(), l = t.lineup; if(!l[a] || !l[b] || a===b) return;
+    snap();
+    const now = l[t.cur];
+    if((a<9) !== (b<9)){
+      const si = a<9 ? a : b, bi = a<9 ? b : a, inP = l[bi], outP = l[si];
+      l[si] = inP; l.splice(bi, 1); l.push(outP); inP.out = false; outP.out = true;
+      if(si!==t.cur) t.cur = now ? Math.max(0, l.indexOf(now)) : 0;
+      say(label(inP) + ' 換上第 ' + (si+1) + ' 棒，' + label(outP) + ' 退場。');
+    } else {
+      [l[a], l[b]] = [l[b], l[a]];
+      if(now && l.indexOf(now) < 9) t.cur = l.indexOf(now);
+      say('已交換 ' + label(l[a]) + ' 與 ' + label(l[b]) + '。');
+    }
+    commit();
+  }
+  function parseLineup(text){
+    const out = [];
+    text.split(/\r?\n/).forEach(raw=>{
+      const tk = raw.trim().split(/[\t,，、;；\s]+/).filter(Boolean);
+      if(!tk.length || /^(棒次|背號|姓名)/.test(tk[0])) return;
+      const nums = [];
+      while(tk.length>1 && /^(\d+|[-—])$/.test(tk[0]) && nums.length<2) nums.push(tk.shift());
+      const name = tk.join(' '); if(!name) return;
+      const num = nums.length===2 ? nums[1] : (nums[0] || '');
+      out.push({key: nums.length===2 ? +nums[0] || 99 : out.length+1, num: /^\d+$/.test(num) ? num : '', name});
+    });
+    out.sort((x,y)=>x.key-y.key);
+    return out.map(p=>({id:uid(), num:p.num, name:p.name, out:false}));
+  }
+
+  /* ---------- 記錄 ---------- */
+  function readNote(){ F.note = $('fNote').value; }
+  function record(){
+    readNote();
+    const t = T(), p = curP(); if(!p) return;
+    if(!F.res){ say('請先選擇打擊結果。'); return; }
+    snap();
+    D.pa.push({id:uid(), team:D.team, pid:p.id, slot:t.cur+1, inning:D.inning, half:D.half, score:D.score.away + ':' + D.score.home,
+      bases:F.bases.slice(), res:F.res, rbi:F.rbi, run:F.run, sb:F.sb, note:F.note.trim(), ts:Date.now()});
+    say('已記錄 ' + label(p) + '：' + RM[F.res].t + (F.rbi ? '，打點 ' + F.rbi : '') + '。');
+    nextBatter();
+  }
+  function nextBatter(){
+    const t = T(), n = nStart(); if(n) t.cur = (t.cur+1) % n;
+    detailPid = null; resetForm(); commit();
+    /* 手機：捲回打者資訊，馬上看到下一棒 */
+    if(phone.matches){ const y = document.querySelector('.entry').getBoundingClientRect().top + window.scrollY - 8; window.scrollTo({top: Math.max(0, y), behavior: 'smooth'}); }
+  }
+  function startEdit(id){
+    const a = D.pa.find(x=>x.id===id); if(!a) return;
+    if(a.team!==D.team){ D.team = a.team; }
+    editing = id; detailPid = a.pid;
+    Object.assign(F, {bases:a.bases.slice(), res:a.res, rbi:a.rbi||0, run:!!a.run, sb:a.sb||0, note:a.note||''});
+    render();
+    if(phone.matches) setView('rec');
+    else $('bh').scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+  function cancelEdit(){ editing = null; detailPid = null; resetForm(); render(); }
+  function updateEdit(){
+    readNote();
+    const a = D.pa.find(x=>x.id===editing); if(!a) return cancelEdit();
+    if(!F.res){ say('請選擇打擊結果。'); return; }
+    snap();
+    Object.assign(a, {bases:F.bases.slice(), res:F.res, rbi:F.rbi, run:F.run, sb:F.sb, note:F.note.trim()});
+    editing = null; detailPid = null; resetForm(); say('已修改。'); commit();
+  }
+  function deleteEdit(){
+    const a = D.pa.find(x=>x.id===editing); if(!a) return cancelEdit();
+    if(!window.confirm('確定刪除這筆打席紀錄？')) return;
+    snap(); D.pa = D.pa.filter(x=>x!==a);
+    editing = null; detailPid = null; resetForm(); say('已刪除，可按「復原」救回。'); commit();
+  }
+
+  /* ---------- 事件 ---------- */
+  const rg = $('resGrid');
+  GROUPS.forEach(([title, keys])=>{
+    rg.appendChild(el('div', 'rg-t', title));
+    keys.forEach(k=>{
+      const r = RM[k], b = el('button', 'rb ' + r.g, r.t); b.dataset.r = k;
+      b.addEventListener('click', ()=>{
+        F.res = F.res===k ? null : k;
+        if(F.res==='HR'){ F.run = true; F.rbi = 1 + F.bases.filter(Boolean).length; }
+        renderEntry();
+      });
+      rg.appendChild(b);
+    });
+  });
+  document.querySelectorAll('.bt').forEach(b=>b.addEventListener('click', ()=>{ const i = +b.dataset.b; F.bases[i] = !F.bases[i]; renderEntry(); }));
+  document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click', ()=>{
+    const m = b.dataset.f.match(/^(rbi|sb)([+-])$/), d = m[2]==='+' ? 1 : -1;
+    F[m[1]] = Math.max(0, Math.min(m[1]==='rbi' ? 4 : 3, F[m[1]] + d)); renderEntry();
+  }));
+  $('fRun').addEventListener('click', ()=>{ F.run = !F.run; renderEntry(); });
+  $('fNote').addEventListener('input', readNote);
+  $('fNote').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); editing ? updateEdit() : record(); } });
+  $('recBtn').addEventListener('click', record);
+  $('skipBtn').addEventListener('click', ()=>{ snap(); nextBatter(); });
+  $('updBtn').addEventListener('click', updateEdit);
+  $('cancelBtn').addEventListener('click', cancelEdit);
+  $('delBtn').addEventListener('click', deleteEdit);
+  $('followBtn').addEventListener('click', ()=>{ if(editing) cancelEdit(); else { detailPid = null; render(); } });
+  $('adjBtn').addEventListener('click', ()=>{ adjust = !adjust; picked = -1; render(); });
+  $('addBtn').addEventListener('click', ()=>{
+    const s = window.prompt('新增球員到後補（背號 姓名），例如：12 王小明'); if(!s) return;
+    const tk = s.trim().split(/\s+/), num = /^\d{1,3}$/.test(tk[0]) && tk.length>1 ? tk.shift() : '', name = tk.join(' ');
+    if(!name) return;
+    snap(); const l = T().lineup;
+    l.push({id:uid(), num, name, out:false}); say('已新增 ' + label(l[l.length-1]) + '。'); commit();
+  });
+  $('pasteGo').addEventListener('click', ()=>{
+    const l = parseLineup($('pasteText').value); if(!l.length){ say('沒有讀到名單。'); return; }
+    snap(); T().lineup = l; T().cur = 0; $('pasteText').value = ''; commit(); goView('rec');
+  });
+  document.querySelectorAll('#mnav button').forEach(b=>b.addEventListener('click', ()=>setView(b.dataset.v)));
+  document.querySelectorAll('#teamTabs .tab').forEach(b=>b.addEventListener('click', ()=>{
+    D.team = b.dataset.team; editing = null; detailPid = null; adjust = false; picked = -1; resetForm(); commit();
+  }));
+  document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click', ()=>{
+    const g = b.dataset.g;
+    if(g==='half') D.half = D.half==='top' ? 'bottom' : 'top';
+    else if(g==='inn+') D.inning = Math.min(20, D.inning+1);
+    else if(g==='inn-') D.inning = Math.max(1, D.inning-1);
+    else { const m = g.match(/^(away|home)([+-])$/); D.score[m[1]] = Math.max(0, D.score[m[1]] + (m[2]==='+' ? 1 : -1)); }
+    commit();
+  }));
+  $('undoBtn').addEventListener('click', ()=>{
+    const s = undoStack.pop(); if(!s) return;
+    D = JSON.parse(s); editing = null; detailPid = null; picked = -1; resetForm();
+    D.ts = Date.now(); store.set(STORE_KEY(), D); render(); say('已復原上一步。');
+  });
+  $('printBtn').addEventListener('click', ()=>window.print());
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && editing) cancelEdit(); });
+
+  /* ---------- 存檔與匯出 ---------- */
+  const safe = s => String(s||'').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ').trim();
+  /* iPhone／iPad：用分享選單（可選「儲存到檔案」、LINE、郵件）；其他手機：直接下載 */
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints > 1);
+  async function saveFile(blob, fn, desc, ext, mime){
+    if(isIOS && navigator.canShare){
+      const file = new File([blob], fn, {type: mime});
+      if(navigator.canShare({files:[file]})){
+        try{ await navigator.share({files:[file], title:fn}); return true; }
+        catch(e){ if(e && e.name==='AbortError') return false; }
+      }
+    }
+    if(window.showSaveFilePicker){
+      try{
+        const h = await showSaveFilePicker({suggestedName: fn, types:[{description: desc, accept:{[mime]: [ext]}}]});
+        const w = await h.createWritable(); await w.write(blob); await w.close(); return true;
+      }catch(e){
+        if(e && e.name==='AbortError') return false;
+        if(!(e && (e.name==='SecurityError' || e.name==='NotAllowedError'))){ window.alert('存檔失敗：' + (e && e.message || e)); return false; }
+      }
+    }
+    let name = window.prompt('請輸入存檔檔名：', fn);
+    if(name===null) return false;
+    name = safe(name) || fn; if(!name.toLowerCase().endsWith(ext)) name += ext;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
+    return true;
+  }
+  const END = '<' + '/script>';
+  $('saveBtn').addEventListener('click', async ()=>{
+    D.ts = Date.now();
+    const json = JSON.stringify(D).replace(/</g, '\\u003c');
+    const re = new RegExp('(<script type="application/json" id="recData">)[\\s\\S]*?(' + END.replace('/', '\\/') + ')');
+    if(!re.test(PRISTINE)){ window.alert('存檔失敗：找不到資料區塊。'); return; }
+    const out = PRISTINE.replace(re, (m, a, b)=>a + json + b);
+    const fn = safe([D.date, D.title, '數據記錄'].filter(Boolean).join(' ')) + '.html';
+    if(await saveFile(new Blob([out], {type:'text/html'}), fn, '數據記錄 HTML', '.html', 'text/html')){ store.set(STORE_KEY(), D); say('已存檔：' + fn); }
+  });
+  /* CSV 欄位與記分板「數據範本」相同，可直接匯入記分板 */
+  function csv(kind){
+    const t = T(), people = [];
+    const add = p => { if(!people.some(q=>q.num===p.num && q.name===p.name)) people.push(p); };
+    t.lineup.forEach(p=>{ if(paOf(D.team, p.id).length) add({num:p.num, name:p.name, id:p.id}); });
+    if(kind==='total') t.season.forEach(s=>{
+      const m = t.lineup.find(p=>findStat([s], p.num, p.name));
+      add(m ? {num:m.num, name:m.name, id:m.id} : {num:s.num, name:s.name, id:null});
+    });
+    const head = ['背號', '姓名', ...COLS.map(c=>c[0]), '打擊率', '上壘率', '長打率'];
+    const lines = [head];
+    people.forEach(p=>{
+      const list = p.id ? paOf(D.team, p.id) : [];
+      const today = list.length ? tally(list) : null;
+      const sea = kind==='total' ? findStat(t.season, p.num, p.name) : null;
+      const f = kind==='total' ? addF(sea ? sea.f : null, today) : (today || addF(null, null));
+      const r = rates(f, sea && !today ? sea.f : null);
+      lines.push([p.num, p.name, ...COLS.map(([,k])=>f[k]==null ? '' : f[k]), f3(r.avg).replace('-', ''), f3(r.obp).replace('-', ''), f3(r.slg).replace('-', '')]);
+    });
+    const q = v => { const s = String(v==null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    return {text: '﻿' + lines.map(l=>l.map(q).join(',')).join('\r\n'), n: people.length};
+  }
+  async function exportCsv(kind){
+    const r = csv(kind);
+    if(!r.n){ say(kind==='today' ? '今天還沒有任何紀錄。' : '沒有可匯出的數據。'); return; }
+    const fn = safe([D.date, D.title, T().name, kind==='today' ? '今日數據' : '累積數據'].filter(Boolean).join(' ')) + '.csv';
+    if(await saveFile(new Blob([r.text], {type:'text/csv'}), fn, 'CSV（Excel 可開啟）', '.csv', 'text/csv')) say('已匯出 ' + r.n + ' 位球員：' + fn);
+  }
+  $('csvToday').addEventListener('click', ()=>exportCsv('today'));
+  $('csvTotal').addEventListener('click', ()=>exportCsv('total'));
+
+  /* ---------- 載入資料：檔案內嵌資料與這台裝置的暫存，取較新的 ---------- */
+  function adopt(obj){
+    D = Object.assign({v:1, title:'', date:todayStr(), team:'away', inning:1, half:'top', score:{away:0, home:0}, teams:{}, pa:[], ts:0}, obj);
+    const local = store.get(STORE_KEY());
+    if(local && local.teams && (local.ts||0) > (D.ts||0)) D = local;
+    ['away','home'].forEach(k=>{
+      const t = D.teams[k] = Object.assign(blankTeam(k==='away' ? '客隊' : '主隊'), D.teams[k] || {});
+      if(!Array.isArray(t.lineup)) t.lineup = [];
+      t.lineup.forEach(p=>{ if(!p.id) p.id = uid(); });
+      if(!Array.isArray(t.season)) t.season = [];
+    });
+    if(!Array.isArray(D.pa)) D.pa = [];
+    if(!D.score) D.score = {away:0, home:0};
+    editing = null; detailPid = null; adjust = false; picked = -1; resetForm();
+  }
+
+  /* 開啟檔案：讀取記分板匯出的記錄程式，或之前「存檔」的檔案 */
+  const DATA_RE = new RegExp('<script type="application/json" id="recData">([\\s\\S]*?)<' + '/script>');
+  $('openBtn').addEventListener('click', ()=>$('openInput').click());
+  $('openInput').addEventListener('change', async e=>{
+    const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+    let obj = null;
+    try{
+      const txt = await f.text(), m = txt.match(DATA_RE);
+      obj = JSON.parse(m ? m[1] : txt);
+    }catch(err){ obj = null; }
+    if(!obj || !obj.teams){ say('這個檔案不是數據記錄程式，請選記分板「匯出記錄程式」或這裡「存檔」的檔案。'); return; }
+    if(D.pa.length && !window.confirm('畫面上目前有 ' + D.pa.length + ' 筆紀錄，開啟新檔會切換到新檔的內容（目前紀錄仍保留在這台裝置）。要繼續嗎？')) return;
+    snap(); adopt(obj); commit();
+    setView(T().lineup.length ? 'rec' : 'lu');
+    say('已開啟：' + [D.date, D.title].filter(Boolean).join(' ') + '，共 ' + D.pa.length + ' 筆紀錄。');
+  });
+
+  let emb = null; try{ emb = JSON.parse($('recData').textContent); }catch(e){}
+  if(emb && emb.teams) adopt(emb);
+  else {
+    /* 沒有內嵌資料（例如放在網址上的空白版）：接續這台裝置上次開的比賽 */
+    const last = store.get('rec_last'), prev = last && store.get(last);
+    adopt(prev && prev.teams ? prev : {});
+  }
+  setView(T().lineup.length ? 'rec' : 'lu');
+  render();
+})();
+</script>
+</body>
+</html>
